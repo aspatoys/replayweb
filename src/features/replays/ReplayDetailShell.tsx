@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useI18n } from '@/i18n/context';
 import { normalizeCdnOption, type ReplayCdnOption } from '@/lib/cdn';
 import { useReplayStore } from '@/stores/replayStore';
+import { SiteFooter } from './components/SiteFooter';
 import { ReplayHeader } from './ReplayHeader';
 import { ReplayLanding } from './ReplayLanding';
 import { ReplayWorkspace } from './ReplayWorkspace';
@@ -46,7 +47,10 @@ export function ReplayDetailShell({
       {isMatchedReport && report ? (
         <ReplayWorkspace report={report} />
       ) : (
-        <ReplayLanding initialReplayId={replayId} />
+        <>
+          <ReplayLanding initialReplayId={replayId} />
+          <SiteFooter />
+        </>
       )}
     </div>
   );

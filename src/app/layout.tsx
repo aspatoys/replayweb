@@ -17,12 +17,71 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const SITE_URL = 'https://replay.astralparty.org';
+
 export const metadata: Metadata = {
-  title: 'Astral Party Replay Inspector · 吉星派对回放解析',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: '吉星派对回放解析 · Astral Party Replay',
+    template: '%s · 吉星派对回放解析',
+  },
   description:
-    '输入官方回放 ID 一键下载并解析《吉星派对》对局回放：总览、曲线表现、玩家统计、交互时间线、筹码流转、商店记录与原始 Protobuf 帧检视。',
+    '《吉星派对》（Astral Party）在线回放解析工具：输入官方回放 ID 或打开本地回放文件，一键查看对局总览、表现曲线、玩家统计、交互时间轴、筹码流转、商店记录与协议帧。',
+  keywords: [
+    '吉星派对',
+    'Astral Party',
+    '吉星派对回放解析',
+    'Astral Party Replay',
+    '回放分析',
+    '对局复盘',
+    '时间轴',
+    '筹码统计',
+  ],
+  applicationName: '吉星派对回放解析',
+  alternates: {
+    canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+    },
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'zh_CN',
+    url: SITE_URL,
+    siteName: '吉星派对回放解析',
+    title: '吉星派对回放解析 · Astral Party Replay',
+    description:
+      '输入《吉星派对》官方回放 ID 或本地回放文件，在线解析对局总览、表现分析、时间轴、筹码与商店记录。',
+    images: [
+      {
+        url: '/assets/UT_AccountHeadShot_70902.webp',
+        width: 128,
+        height: 128,
+        alt: '吉星派对回放解析',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: '吉星派对回放解析 · Astral Party Replay',
+    description:
+      '输入《吉星派对》官方回放 ID 或本地回放文件，在线解析对局总览、表现分析、时间轴、筹码与商店记录。',
+    images: ['/assets/UT_AccountHeadShot_70902.webp'],
+  },
   icons: {
-    icon: '/assets/UT_AccountHeadShot_70902.ico',
+    icon: [
+      { url: '/assets/UT_AccountHeadShot_70902.ico', sizes: 'any' },
+      { url: '/assets/UT_AccountHeadShot_70902.webp', type: 'image/webp' },
+    ],
+    shortcut: '/assets/UT_AccountHeadShot_70902.ico',
+    apple: '/assets/UT_AccountHeadShot_70902.webp',
   },
 };
 
@@ -30,6 +89,28 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#111622' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f6fb' },
+  ],
+};
+
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: '吉星派对回放解析',
+  alternateName: 'Astral Party Replay Inspector',
+  url: SITE_URL,
+  applicationCategory: 'GameApplication',
+  operatingSystem: 'Any',
+  inLanguage: ['zh-Hans', 'zh-Hant', 'en', 'ja'],
+  description:
+    '《吉星派对》（Astral Party）在线回放解析工具，支持输入回放 ID 或上传本地回放文件查看对局数据与交互时间轴。',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'CNY',
+  },
 };
 
 export default function RootLayout({
@@ -44,6 +125,10 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+        />
         <ViewportModeSync />
         <NuqsAdapter>
           <I18nProvider>

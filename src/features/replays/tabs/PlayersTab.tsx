@@ -10,10 +10,10 @@ export function PlayersTab({ report }: { report: ReplayReportPayload }) {
 
   return (
     <div className="replay-view">
-      <div style={{ marginBottom: 16, color: 'var(--gp-text-muted)', fontSize: 13 }}>
+      <div className="players-page-intro">
         {ts('结算快照中的完整属性与行动统计，记录本局关键数据指标。')}
       </div>
-      <div style={{ display: 'grid', gap: 18 }}>
+      <div className="players-cards-stack">
         {players.map((p) => (
           <article key={String(p.id)} className="player-card">
             <div className="player-head">
@@ -33,90 +33,61 @@ export function PlayersTab({ report }: { report: ReplayReportPayload }) {
                 </small>
               </div>
             </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
-                gap: 10,
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                padding: 14,
-                borderRadius: 'var(--gp-radius-md)',
-                marginBottom: 12,
-              }}
-            >
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>{ts('生命')}</small>
-                <div style={{ fontWeight: 700 }}>{p.hpText || '—'}</div>
+            <div className="player-stats-box">
+              <div className="player-stat-item">
+                <small>{ts('生命')}</small>
+                <div>{p.hpText || '—'}</div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>{ts('星币')}</small>
-                <div style={{ fontWeight: 700, color: 'var(--gp-gold)' }}>{fmtNum(p.gold)}</div>
+              <div className="player-stat-item">
+                <small>{ts('星币')}</small>
+                <div style={{ color: 'var(--gp-gold)' }}>{fmtNum(p.gold)}</div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('转出 / 收到星币')}
-                </small>
-                <div style={{ fontWeight: 700, color: 'var(--gp-gold)' }}>
+              <div className="player-stat-item">
+                <small>{ts('转出 / 收到星币')}</small>
+                <div style={{ color: 'var(--gp-gold)' }}>
                   {fmtNum(p.transferGold ?? 0)} / {fmtNum(p.receivedTransferGold ?? 0)}
                 </div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('攻击 / 防御')}
-                </small>
-                <div style={{ fontWeight: 700 }}>
+              <div className="player-stat-item">
+                <small>{ts('攻击 / 防御')}</small>
+                <div>
                   {p.attack ?? 0} / {p.defense ?? 0}
                 </div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('输出 / 有效伤害')}
-                </small>
-                <div style={{ fontWeight: 700, color: '#f87171' }}>
+              <div className="player-stat-item">
+                <small>{ts('输出 / 有效伤害')}</small>
+                <div style={{ color: '#f87171' }}>
                   {fmtNum(p.damage)} / {fmtNum(p.effectiveDamage ?? 0)}
                 </div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('承受伤害')}
-                </small>
-                <div style={{ fontWeight: 700 }}>{fmtNum(p.injured)}</div>
+              <div className="player-stat-item">
+                <small>{ts('承受伤害')}</small>
+                <div>{fmtNum(p.injured)}</div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('击杀 / 倒地')}
-                </small>
-                <div style={{ fontWeight: 700 }}>
+              <div className="player-stat-item">
+                <small>{ts('击杀 / 倒地')}</small>
+                <div>
                   {fmtNum(p.kills ?? 0)} / {fmtNum(p.deaths ?? 0)}
                 </div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('治疗量')}
-                </small>
-                <div style={{ fontWeight: 700, color: '#34d399' }}>{fmtNum(p.healing ?? 0)}</div>
+              <div className="player-stat-item">
+                <small>{ts('治疗量')}</small>
+                <div style={{ color: '#34d399' }}>{fmtNum(p.healing ?? 0)}</div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('移动点数')}
-                </small>
-                <div style={{ fontWeight: 700 }}>{fmtNum(p.movePoints)}</div>
+              <div className="player-stat-item">
+                <small>{ts('移动点数')}</small>
+                <div>{fmtNum(p.movePoints)}</div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('卡牌使用')}
-                </small>
-                <div style={{ fontWeight: 700 }}>{fmtNum(p.usedCards)}</div>
+              <div className="player-stat-item">
+                <small>{ts('卡牌使用')}</small>
+                <div>{fmtNum(p.usedCards)}</div>
               </div>
-              <div>
-                <small style={{ color: 'var(--gp-text-muted)', fontSize: 11 }}>
-                  {ts('技能使用')}
-                </small>
-                <div style={{ fontWeight: 700 }}>{fmtNum(p.usedSkills)}</div>
+              <div className="player-stat-item">
+                <small>{ts('技能使用')}</small>
+                <div>{fmtNum(p.usedSkills)}</div>
               </div>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--gp-text-sub)' }}>
+            <div className="player-relics-row">
               <b>
                 {ts('已持有')} {p.selectedRelicCount ?? 0} {ts('个筹码：')}
               </b>

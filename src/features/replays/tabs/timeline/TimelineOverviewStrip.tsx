@@ -208,7 +208,12 @@ export function TimelineOverviewStrip({
     const el = trackRef.current;
     if (!el) return;
     e.stopPropagation();
-    el.setPointerCapture?.(e.pointerId);
+    if (e.pointerType === 'touch') e.preventDefault();
+    try {
+      el.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore
+    }
     const rect = el.getBoundingClientRect();
     dragRef.current = {
       mode,
@@ -366,9 +371,11 @@ export function TimelineOverviewStrip({
       <div
         ref={trackRef}
         className="tl-overview-track"
+        style={{ touchAction: 'none' }}
         onPointerDown={(e) => beginDrag(e, 'new')}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         onPointerLeave={() => setHoverInfo(null)}
         onDoubleClick={onResetZoom}
         role="region"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useReplayStore } from '@/stores/replayStore';
+import { SiteFooter } from './components/SiteFooter';
 import { ReplayHeader } from './ReplayHeader';
 import { ReplayLanding } from './ReplayLanding';
 import { ReplayWorkspace } from './ReplayWorkspace';
@@ -13,7 +14,14 @@ export function ReplayHomeShell() {
   return (
     <div className={showWorkspace ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
       <ReplayHeader />
-      {showWorkspace && report ? <ReplayWorkspace report={report} /> : <ReplayLanding />}
+      {showWorkspace && report ? (
+        <ReplayWorkspace report={report} />
+      ) : (
+        <>
+          <ReplayLanding />
+          <SiteFooter />
+        </>
+      )}
     </div>
   );
 }

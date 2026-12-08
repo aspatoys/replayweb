@@ -80,6 +80,7 @@ export function TimelineTracksViewport({
   onHoverFrameChange,
 }: TimelineTracksViewportProps) {
   const { ts } = useI18n();
+  const shellRef = React.useRef<HTMLDivElement | null>(null);
   const plotRef = React.useRef<HTMLDivElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const crosshairRef = React.useRef<HTMLDivElement | null>(null);
@@ -92,8 +93,11 @@ export function TimelineTracksViewport({
   const [liveBrush, setLiveBrush] = React.useState<{ start: number; end: number } | null>(null);
   const [collapsed, setCollapsed] = React.useState<Record<string, boolean>>({});
   const panDragRef = React.useRef<{
+    pointerId: number;
     mode: 'pan' | 'brush';
     startX: number;
+    startY: number;
+    origScrollTop: number;
     anchorFrame: number;
     origStart: number;
     origEnd: number;
@@ -431,9 +435,10 @@ export function TimelineTracksViewport({
     latestMouseRef.current = { clientX: e.clientX, clientY: e.clientY };
     const pd = panDragRef.current;
     const rect = plotRectRef.current ?? plotRef.current?.getBoundingClientRect();
-    if (pd && rect) {
+    if (pd && pd.pointerId === e.pointerId && rect) {
       const localX = Math.min(rect.width, Math.max(0, e.clientX - rect.left));
-      if (Math.abs(localX - pd.startX) > 3) pd.moved = true;
+      const dy = pd.startY - e.clientY;
+      if (Math.abs(localX - pd.startX) > 3 || Math.abs(dy) > 3) pd.moved = true;
       const curFrame = xToFrame(localX);
       const maxIdx = Math.max(0, frameCount - 1);
       if (pd.mode === 'pan') {
@@ -441,6 +446,9 @@ export function TimelineTracksViewport({
         const span = pd.origEnd - pd.origStart;
         const nextStart = Math.max(0, Math.min(maxIdx - span, pd.origStart + deltaFrames));
         onViewportChange(nextStart, nextStart + span);
+        if (shellRef.current) {
+          shellRef.current.scrollTop = Math.max(0, pd.origScrollTop + dy);
+        }
       } else {
         const a = Math.min(pd.anchorFrame, curFrame);
         const b = Math.max(pd.anchorFrame, curFrame);
@@ -475,8 +483,12 @@ export function TimelineTracksViewport({
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
     const el = plotRef.current;
     if (!el) return;
-    if (e.button === 1) e.preventDefault();
-    el.setPointerCapture?.(e.pointerId);
+    if (e.button === 1 || e.pointerType === 'touch') e.preventDefault();
+    try {
+      el.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore
+    }
     const rect = el.getBoundingClientRect();
     plotRectRef.current = { left: rect.left, width: rect.width, top: rect.top };
     const localX = e.clientX - rect.left;
@@ -487,8 +499,11 @@ export function TimelineTracksViewport({
     if (!useBrush) setIsDraggingPan(true);
     else setLiveBrush({ start: anchor, end: anchor });
     panDragRef.current = {
+      pointerId: e.pointerId,
       mode: useBrush ? 'brush' : 'pan',
       startX: localX,
+      startY: e.clientY,
+      origScrollTop: shellRef.current?.scrollTop ?? 0,
       anchorFrame: anchor,
       origStart: viewStart,
       origEnd: viewEnd,
@@ -514,6 +529,8 @@ export function TimelineTracksViewport({
           Math.min(Math.max(1, frameCount - 1), hit.event.frameIndex + pad),
         );
       }
+    } else if (hit.span) {
+      onSelectSpan(hit.span);
     }
   };
 
@@ -573,7 +590,7 @@ export function TimelineTracksViewport({
   const frameToPct = (f: number) => ((f - viewStart) / visibleSpan) * 100;
 
   return (
-    <div className="tl-tracks-shell" role="region" aria-label={ts('多玩家帧级时间轴轨道')}>
+    <div ref={shellRef} className="tl-tracks-shell" role="region" aria-label={ts('多玩家帧级时间轴轨道')}>
       <div className="tl-lane-headers" style={{ height: laneLayout.totalHeight }}>
         <div className="tl-lane-ruler-stub" style={{ height: laneLayout.rulerHeight }}>
           <span>{ts('泳道 / 单位')}</span>
@@ -622,7 +639,7 @@ export function TimelineTracksViewport({
       <div
         ref={plotRef}
         className={`tl-tracks-plot mode-${dragTool}${isDraggingPan ? ' is-grabbing' : ''}`}
-        style={{ height: laneLayout.totalHeight, touchAction: 'pan-y' }}
+        style={{ height: laneLayout.totalHeight, touchAction: 'none' }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

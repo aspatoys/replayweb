@@ -451,7 +451,7 @@ export function TimelineTab({ report }: { report: ReplayReportPayload }) {
                 className="gap-1.5"
               >
                 <Monitor className="size-4" aria-hidden="true" />
-                {ts('切换 PC 视角')}
+                {ts('切换宽屏模式')}
               </Button>
               <Button
                 type="button"

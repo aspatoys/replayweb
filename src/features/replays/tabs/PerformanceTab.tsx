@@ -144,11 +144,12 @@ const METRICS: readonly MetricConfig[] = [
   { key: 'deaths', label: '倒地次数', tag: '生存', total: 'deaths', delta: 'deathsDelta' },
 ];
 
-// Independent micro-store so horizontal hover never re-renders the 11 Recharts SVGs
+// Independent micro-store so horizontal hover/touch never re-renders the 11 Recharts SVGs
 interface PerfHoverState {
   round: number | null;
   sourceKey: string | null;
   setHover: (round: number | null, sourceKey: string | null) => void;
+  clear: () => void;
 }
 
 const usePerfHoverStore = create<PerfHoverState>((set, get) => ({
@@ -158,6 +159,11 @@ const usePerfHoverStore = create<PerfHoverState>((set, get) => ({
     const cur = get();
     if (cur.round === round && cur.sourceKey === sourceKey) return;
     set({ round, sourceKey });
+  },
+  clear: () => {
+    const cur = get();
+    if (cur.round === null && cur.sourceKey === null) return;
+    set({ round: null, sourceKey: null });
   },
 }));
 
@@ -307,7 +313,7 @@ const SyncSectionSubtitle = memo(function SyncSectionSubtitle() {
       {hoveredRound != null
         ? ts(`当前正在同步对照第 ${hoveredRound} 回合的所有图表纵坐标数值。`)
         : ts(
-            '悬停任意图表即可联动高亮所有图表同回合的纵坐标数值；攻击成长取各玩家行动回合开始时的面板攻击力（含增益与星币锤/手电筒/美工刀）。',
+            '悬停或触摸拖动任意图表即可跟随查看详情并同步高亮同回合数值；攻击成长取行动回合开始时的面板攻击力（含筹码）。',
           )}
     </p>
   );
@@ -315,22 +321,17 @@ const SyncSectionSubtitle = memo(function SyncSectionSubtitle() {
 
 const SyncPlotOverlay = memo(function SyncPlotOverlay({
   metric,
-  modeText,
   rounds,
   roundIndexMap,
   rowsByRound,
   yMax,
-  renderTooltipRowDetail,
 }: {
   metric: MetricConfig;
-  modeText: string;
   rounds: number[];
   roundIndexMap: Map<number, number>;
   rowsByRound: Map<number, SyncRoundPlayerEntry[]>;
   yMax: number;
-  renderTooltipRowDetail: (pt: PerformancePointPayload | undefined) => ReactNode;
 }) {
-  const { ts } = useI18n();
   const hoveredRound = usePerfHoverStore((s) => s.round);
   const sourceKey = usePerfHoverStore((s) => s.sourceKey);
 
@@ -338,52 +339,52 @@ const SyncPlotOverlay = memo(function SyncPlotOverlay({
   const idx = roundIndexMap.get(hoveredRound);
   if (idx == null) return null;
 
+  const isSource = sourceKey === metric.key;
   const ratio = rounds.length > 1 ? idx / (rounds.length - 1) : 0.5;
   const entries = rowsByRound.get(hoveredRound) ?? [];
-  const isSource = sourceKey === metric.key;
-  const tipFlipLeft = ratio > 0.54;
 
   return (
-    <div className="performance-plot-overlay" aria-hidden="true">
+    <div
+      className={`performance-plot-overlay ${isSource ? 'is-source' : 'is-sibling'}`}
+      aria-hidden="true"
+    >
       <div
-        className="performance-crosshair-rail"
+        className={`performance-crosshair-rail ${isSource ? 'is-source' : 'is-sibling'}`}
         style={{ transform: `translate3d(${ratio * 100}%, 0, 0)` }}
       >
+        {!isSource ? (
+          <span
+            className="performance-crosshair-badge"
+            style={{
+              transform:
+                ratio > 0.85
+                  ? 'translateX(-100%)'
+                  : ratio < 0.15
+                    ? 'translateX(0)'
+                    : 'translateX(-50%)',
+            }}
+          >
+            R{hoveredRound}
+          </span>
+        ) : null}
         {entries.map((entry) => {
           if (entry.val == null) return null;
           const yRatio = Math.min(1, Math.max(0, 1 - entry.val / yMax));
           return (
             <span
               key={entry.id}
-              className="performance-crosshair-dot"
-              style={{
-                top: `${yRatio * 100}%`,
-                background: entry.color,
-              }}
+              className={`performance-crosshair-dot ${isSource ? 'is-source' : 'is-sibling'}`}
+              style={
+                {
+                  top: `${yRatio * 100}%`,
+                  background: entry.color,
+                  '--dot-color': entry.color,
+                } as React.CSSProperties
+              }
             />
           );
         })}
       </div>
-
-      {isSource && entries.length > 0 ? (
-        <div
-          className={`performance-tooltip performance-floating-tip${tipFlipLeft ? ' is-left' : ''}`}
-          style={{ left: `${ratio * 100}%` }}
-        >
-          <strong>
-            第 {hoveredRound} 回合 · {ts(metric.label)}（{modeText}）
-          </strong>
-          {entries.map((entry) => (
-            <span
-              key={entry.id}
-              style={{ '--player-color': entry.color } as React.CSSProperties}
-            >
-              {entry.name}：{entry.val != null ? fmtNum(entry.val) : ts('未记录')}
-              {renderTooltipRowDetail(entry.pt)}
-            </span>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 });
@@ -435,28 +436,83 @@ const SyncValueStrip = memo(function SyncValueStrip({
   );
 });
 
+const MetricTooltipBody = memo(function MetricTooltipBody({
+  active,
+  label,
+  metric,
+  modeText,
+  rowsByRound,
+  renderTooltipRowDetail,
+}: {
+  active?: boolean;
+  label?: string | number;
+  metric: MetricConfig;
+  modeText: string;
+  rowsByRound: Map<number, SyncRoundPlayerEntry[]>;
+  renderTooltipRowDetail: (pt: PerformancePointPayload | undefined) => ReactNode;
+}) {
+  const { ts } = useI18n();
+  const activeSourceKey = usePerfHoverStore((s) => s.sourceKey);
+  const hoveredRound = usePerfHoverStore((s) => s.round);
+  if (!active || hoveredRound == null || activeSourceKey !== metric.key) return null;
+  const roundNum = hoveredRound ?? Number(label);
+  const entries = rowsByRound.get(roundNum);
+  if (!entries?.length) return null;
+  return (
+    <div className="merged-tooltip">
+      <div className="merged-tooltip-head">
+        <strong>
+          {ts('第')} {roundNum} {ts('回合')} · {ts(metric.label)}
+        </strong>
+        <span>{modeText}</span>
+      </div>
+      <div className="merged-tooltip-rows">
+        {entries.map((entry) => (
+          <div key={entry.id} className="merged-tooltip-row">
+            <i style={{ background: entry.color }} aria-hidden="true" />
+            <span className="merged-tooltip-name">{entry.name}</span>
+            <strong>{entry.val != null ? fmtNum(entry.val) : ts('未记录')}</strong>
+            {renderTooltipRowDetail(entry.pt)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
+
 const PureMetricAreaChart = memo(function PureMetricAreaChart({
+  metric,
+  modeText,
   chartData,
+  rowsByRound,
   visible,
   colorOf,
   playerName,
   yMax,
   yTicks,
+  renderTooltipRowDetail,
+  captureMode = false,
 }: {
+  metric: MetricConfig;
+  modeText: string;
   chartData: Array<Record<string, number>>;
+  rowsByRound: Map<number, SyncRoundPlayerEntry[]>;
   visible: PlayerPerformancePayload[];
   colorOf: (id: string | number) => string;
   playerName: (id: string | number) => string;
   yMax: number;
   yTicks: number[];
+  renderTooltipRowDetail: (pt: PerformancePointPayload | undefined) => ReactNode;
+  captureMode?: boolean;
 }) {
   return (
     <div className="performance-chart-svg-layer">
-      <ResponsiveContainer width="100%" height="100%" minHeight={214} debounce={120}>
+      <ResponsiveContainer width="100%" height="100%" minHeight={214} debounce={captureMode ? 0 : 120}>
         <AreaChart data={chartData} margin={{ top: 10, right: 12, bottom: 4, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--v2-border)" vertical={false} />
           <XAxis
             dataKey="round"
+            height={30}
             stroke="var(--gp-text-muted)"
             tick={{ fill: 'var(--gp-text-muted)', fontSize: 11 }}
             tickLine={false}
@@ -473,9 +529,23 @@ const PureMetricAreaChart = memo(function PureMetricAreaChart({
             axisLine={false}
             tickFormatter={(val) => fmtNum(Number(val))}
           />
+          <Tooltip
+            cursor={false}
+            content={({ active, label }) => (
+              <MetricTooltipBody
+                active={active}
+                label={label}
+                metric={metric}
+                modeText={modeText}
+                rowsByRound={rowsByRound}
+                renderTooltipRowDetail={renderTooltipRowDetail}
+              />
+            )}
+          />
           {visible.map((item) => {
             const idStr = String(item.playerId);
             const color = colorOf(item.playerId);
+            const dotRadius = chartData.length > 18 ? 2.8 : 3.6;
             return (
               <Area
                 key={idStr}
@@ -486,7 +556,7 @@ const PureMetricAreaChart = memo(function PureMetricAreaChart({
                 strokeWidth={2.2}
                 fill={color}
                 fillOpacity={0.07}
-                dot={false}
+                dot={{ r: dotRadius, fill: color, stroke: 'var(--v2-panel-solid)', strokeWidth: 1.2 }}
                 activeDot={false}
                 connectNulls
                 isAnimationActive={false}
@@ -509,6 +579,7 @@ const MetricTrendCard = memo(function MetricTrendCard({
   players,
   colorOf,
   playerName,
+  captureMode = false,
 }: {
   metric: MetricConfig;
   cumulative: boolean;
@@ -519,6 +590,7 @@ const MetricTrendCard = memo(function MetricTrendCard({
   players: PlayerSummaryPayload[];
   colorOf: (id: string | number) => string;
   playerName: (id: string | number) => string;
+  captureMode?: boolean;
 }) {
   const { ts } = useI18n();
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -690,6 +762,25 @@ const MetricTrendCard = memo(function MetricTrendCard({
     };
   }, []);
 
+  const clientXToRound = useCallback(
+    (clientX: number): number | null => {
+      if (!rounds.length || !Number.isFinite(clientX)) return null;
+      let box = rectRef.current;
+      if (!box) {
+        const el = wrapRef.current;
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        box = { left: rect.left, width: rect.width };
+        rectRef.current = box;
+      }
+      const plotWidth = Math.max(1, box.width - 56);
+      const ratio = Math.min(1, Math.max(0, (clientX - box.left - 44) / plotWidth));
+      const idx = rounds.length > 1 ? Math.round(ratio * (rounds.length - 1)) : 0;
+      return rounds[idx] ?? null;
+    },
+    [rounds],
+  );
+
   const scheduleHover = useCallback(
     (nextRound: number | null) => {
       if (pendingRoundRef.current === nextRound && rafRef.current != null) return;
@@ -706,40 +797,20 @@ const MetricTrendCard = memo(function MetricTrendCard({
     [metric.key, setHover],
   );
 
-  const handleMouseEnter = useCallback(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    rectRef.current = { left: rect.left, width: rect.width };
-  }, []);
-
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!rounds.length || !Number.isFinite(e.clientX)) return;
-      let box = rectRef.current;
-      if (!box) {
-        const el = wrapRef.current;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        box = { left: rect.left, width: rect.width };
-        rectRef.current = box;
+  const syncFromClientX = useCallback(
+    (clientX: number) => {
+      const round = clientXToRound(clientX);
+      if (round == null) return;
+      const cur = usePerfHoverStore.getState();
+      if (cur.round === round && cur.sourceKey === metric.key && pendingRoundRef.current === undefined) {
+        return;
       }
-      const plotWidth = Math.max(1, box.width - 56);
-      const ratio = Math.min(1, Math.max(0, (e.clientX - box.left - 44) / plotWidth));
-      const idx = rounds.length > 1 ? Math.round(ratio * (rounds.length - 1)) : 0;
-      const round = rounds[idx];
-      if (round != null) {
-        const cur = usePerfHoverStore.getState();
-        if (cur.round === round && cur.sourceKey === metric.key && pendingRoundRef.current === undefined) {
-          return;
-        }
-        scheduleHover(round);
-      }
+      scheduleHover(round);
     },
-    [metric.key, rounds, scheduleHover],
+    [clientXToRound, metric.key, scheduleHover],
   );
 
-  const handleMouseLeave = useCallback(() => {
+  const clearSync = useCallback(() => {
     rectRef.current = null;
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current);
@@ -812,26 +883,38 @@ const MetricTrendCard = memo(function MetricTrendCard({
         className="performance-chart performance-chart-synced-wrap"
         role="img"
         aria-label={`${ts(metric.label)} · ${modeText}`}
-        onMouseEnter={handleMouseEnter}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
+        onMouseMove={(e) => syncFromClientX(e.clientX)}
+        onMouseLeave={clearSync}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (t) syncFromClientX(t.clientX);
+        }}
+        onTouchMove={(e) => {
+          const t = e.touches[0];
+          if (t) syncFromClientX(t.clientX);
+        }}
+        onTouchEnd={clearSync}
+        onTouchCancel={clearSync}
       >
         <PureMetricAreaChart
+          metric={metric}
+          modeText={modeText}
           chartData={chartData}
+          rowsByRound={rowsByRound}
           visible={visible}
           colorOf={colorOf}
           playerName={playerName}
           yMax={yMax}
           yTicks={yTicks}
+          renderTooltipRowDetail={renderTooltipRowDetail}
+          captureMode={captureMode}
         />
         <SyncPlotOverlay
           metric={metric}
-          modeText={modeText}
           rounds={rounds}
           roundIndexMap={roundIndexMap}
           rowsByRound={rowsByRound}
           yMax={yMax}
-          renderTooltipRowDetail={renderTooltipRowDetail}
         />
       </div>
     </article>
@@ -1072,7 +1155,13 @@ interface RoundDetailRow {
   deaths: number;
 }
 
-export function PerformanceTab({ report }: { report: ReplayReportPayload }) {
+export function PerformanceTab({
+  report,
+  captureMode = false,
+}: {
+  report: ReplayReportPayload;
+  captureMode?: boolean;
+}) {
   const { ts } = useI18n();
   const isMobileUI = useIsMobileUI();
   const data = report.performance ?? [];
@@ -1083,7 +1172,22 @@ export function PerformanceTab({ report }: { report: ReplayReportPayload }) {
   const [hiddenPlayers, setHiddenPlayers] = useState<Set<string>>(() => new Set());
   const [damageSource, setDamageSource] = useState<DamageSourceFilter>('all');
 
-  const mergedMode = (chartLayoutOverride ?? (isMobileUI ? 'merged' : 'split')) === 'merged';
+  const mergedMode = captureMode
+    ? false
+    : (chartLayoutOverride ?? (isMobileUI ? 'merged' : 'split')) === 'merged';
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        usePerfHoverStore.getState().clear();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      usePerfHoverStore.getState().clear();
+    };
+  }, []);
 
   const colorOf = useCallback(
     (id: string | number): string => {
@@ -1359,8 +1463,24 @@ export function PerformanceTab({ report }: { report: ReplayReportPayload }) {
   const totalEffectiveDamage = players.reduce((sum, p) => sum + (p.effectiveDamage ?? 0), 0);
 
   return (
-    <div className="replay-view">
+    <div
+      className="replay-view"
+      onScroll={captureMode ? undefined : () => usePerfHoverStore.getState().clear()}
+    >
       <section className="performance-panel">
+        {captureMode ? (
+          <div className="perf-capture-banner">
+            <strong>
+              {report.match.mapName || ts('对局复盘')} · {report.match.resultText || ''}
+              {report.match.difficulty != null ? ` · ${ts('难度')} ${report.match.difficulty}` : ''}
+              {report.match.roundCount ? ` · ${report.match.roundCount} ${ts('回合')}` : ''}
+              {report.match.durationText ? ` · ${report.match.durationText}` : ''}
+            </strong>
+            <span>
+              {report.match.replayId ? `#${report.match.replayId}` : report.file.fileName} · replay.astralparty.org
+            </span>
+          </div>
+        ) : null}
         <header className="performance-hero">
           <div>
             <p className="performance-eyebrow">{ts('战局复盘')}</p>
@@ -1500,6 +1620,7 @@ export function PerformanceTab({ report }: { report: ReplayReportPayload }) {
                 players={players}
                 colorOf={colorOf}
                 playerName={playerName}
+                captureMode={captureMode}
               />
             ))}
           </div>

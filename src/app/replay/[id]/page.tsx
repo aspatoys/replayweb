@@ -10,9 +10,29 @@ interface ReplayPageProps {
 
 export async function generateMetadata({ params }: ReplayPageProps): Promise<Metadata> {
   const { id } = await params;
+  const cleanId = id.replace(/[^\d]/g, '') || id;
+  const title = `回放 #${cleanId}`;
+  const description = `在线查看《吉星派对》回放 #${cleanId} 的对局总览、表现曲线、玩家统计、交互时间轴、筹码流转与商店记录。`;
+
   return {
-    title: `回放 #${id} · Astral Party Replay Inspector`,
-    description: `查看《吉星派对》回放 #${id} 的完整对局总览、曲线表现、交互时间线、筹码流转、商店记录与原始协议帧。`,
+    title,
+    description,
+    alternates: {
+      canonical: `/replay/${encodeURIComponent(cleanId)}`,
+    },
+    openGraph: {
+      type: 'article',
+      title: `${title} · 吉星派对回放解析`,
+      description,
+      url: `/replay/${encodeURIComponent(cleanId)}`,
+      images: ['/assets/UT_AccountHeadShot_70902.webp'],
+    },
+    twitter: {
+      card: 'summary',
+      title: `${title} · 吉星派对回放解析`,
+      description,
+      images: ['/assets/UT_AccountHeadShot_70902.webp'],
+    },
   };
 }
 

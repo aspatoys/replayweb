@@ -6,6 +6,340 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  width: 100%;
+  max-width: 100vw;
+}
+
+.replay-topbar-inner {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.site-footer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Allow Recharts native mouse & touch Tooltip / activeDot inside split metric charts */
+.performance-chart-synced-wrap {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+
+.performance-chart-svg-layer {
+  pointer-events: auto !important;
+  contain: none !important;
+  transform: none !important;
+}
+
+.performance-chart-synced-wrap .recharts-tooltip-wrapper {
+  z-index: 20 !important;
+  pointer-events: none;
+}
+
+/* Unified crosshair & glowing endpoint highlights across active + all sibling charts */
+.performance-plot-overlay {
+  z-index: 3 !important;
+}
+
+.performance-crosshair-rail {
+  border-left: none !important;
+}
+
+.performance-crosshair-rail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(250, 204, 21, 0.92) 0px,
+    rgba(250, 204, 21, 0.92) 5px,
+    transparent 5px,
+    transparent 9px
+  );
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+}
+
+.performance-crosshair-rail.is-source::before {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(244, 63, 126, 0.92) 0px,
+    rgba(244, 63, 126, 0.92) 5px,
+    transparent 5px,
+    transparent 9px
+  );
+  box-shadow: 0 0 8px rgba(244, 63, 126, 0.45);
+}
+
+.performance-crosshair-badge {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.95);
+  color: #0b101d;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.performance-crosshair-dot {
+  left: 0 !important;
+  width: 13px !important;
+  height: 13px !important;
+  border: 2.5px solid #ffffff !important;
+  transform: translate(-50%, -50%) !important;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--dot-color, #f43f7e) 42%, transparent),
+    0 0 12px color-mix(in srgb, var(--dot-color, #f43f7e) 85%, transparent);
+  z-index: 2;
+}
+
+.performance-crosshair-dot.is-sibling {
+  width: 14px !important;
+  height: 14px !important;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--dot-color, #facc15) 45%, transparent),
+    0 0 14px color-mix(in srgb, var(--dot-color, #facc15) 90%, transparent);
+}
+
+.performance-metric-card:has(.performance-plot-overlay.is-source) {
+  border-color: rgba(244, 63, 126, 0.55) !important;
+}
+
+.performance-metric-card:has(.performance-plot-overlay.is-sibling) {
+  border-color: rgba(250, 204, 21, 0.42) !important;
+}
+
+:root[data-theme='light'] .performance-crosshair-rail.is-sibling::before {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(217, 119, 6, 0.9) 0px,
+    rgba(217, 119, 6, 0.9) 5px,
+    transparent 5px,
+    transparent 9px
+  );
+  box-shadow: 0 0 6px rgba(217, 119, 6, 0.3);
+}
+
+:root[data-theme='light'] .performance-crosshair-badge {
+  background: #d97706;
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .performance-crosshair-dot {
+  border-color: #ffffff !important;
+  box-shadow:
+    0 0 0 2px rgba(15, 23, 42, 0.35),
+    0 0 0 4.5px color-mix(in srgb, var(--dot-color, #f43f7e) 42%, transparent);
+}
+
+/* Prevent Toys .performance-player-toggle span::before from colliding with shadcn/Base UI Checkbox internal spans */
+.performance-player-toggle [data-slot='checkbox']::before,
+.performance-player-toggle [data-slot='checkbox'] span::before {
+  content: none !important;
+  display: none !important;
+}
+
+.performance-player-toggle [data-slot='checkbox'][data-checked] {
+  background: var(--player-color, var(--gp-pink)) !important;
+  border-color: var(--player-color, var(--gp-pink)) !important;
+  color: #0b0f19 !important;
+}
+
+/* Off-screen 1280px full-webpage capture container: lock desktop 1:1 layout even on narrow phones */
+.perf-capture-stage {
+  position: fixed;
+  left: -14000px;
+  top: 0;
+  width: 1280px;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--gp-bg);
+  color: var(--gp-text-main);
+  padding: 20px;
+}
+
+.perf-capture-stage .replay-view {
+  height: auto !important;
+  overflow: visible !important;
+  padding: 0 !important;
+}
+
+.perf-capture-stage .performance-hero {
+  flex-direction: row !important;
+  align-items: center !important;
+  padding: 20px 24px !important;
+}
+
+.perf-capture-stage .performance-hero-stats {
+  display: flex !important;
+  width: auto !important;
+  gap: 12px !important;
+}
+
+.perf-capture-stage .performance-charts-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.perf-capture-stage .dice-grid,
+.perf-capture-stage .performance-dice-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.perf-capture-stage .performance-controls {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+}
+
+.perf-capture-stage .performance-control-group {
+  width: auto !important;
+}
+
+.perf-capture-stage .performance-rounds {
+  display: none !important;
+}
+
+.perf-capture-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: var(--v2-panel-solid);
+  border: 1px solid var(--v2-border-strong);
+  font-size: 12px;
+  color: var(--gp-text-sub);
+}
+
+.perf-capture-banner strong {
+  color: var(--v2-text);
+  font-size: 13px;
+}
+
+.performance-chart-synced-wrap.is-scrubbing {
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.performance-floating-tip.is-pinned {
+  pointer-events: auto;
+  border-color: rgba(244, 63, 126, 0.55);
+}
+
+.performance-floating-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.performance-tip-close {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--v2-border-strong);
+  background: var(--v2-well);
+  color: var(--gp-text-sub);
+  font-size: 13px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.performance-tip-close:hover {
+  color: var(--v2-text);
+  border-color: var(--gp-pink);
+}
+
+.performance-unpin-btn {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid rgba(244, 63, 126, 0.45);
+  background: rgba(244, 63, 126, 0.14);
+  color: var(--v2-text);
+  cursor: pointer;
+}
+
+.merged-chart-stage {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.merged-chart-stage.is-scrubbing {
+  cursor: ew-resize;
+}
+
+.merged-pinned-detail {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--v2-well);
+  border: 1px solid rgba(244, 63, 126, 0.42);
+}
+
+.merged-pinned-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+/* PlayersTab Stats Grid (Desktop Toys parity + Compact Mobile 3-col) */
+.players-page-intro {
+  margin-bottom: 14px;
+  color: var(--gp-text-muted);
+  font-size: 13px;
+}
+
+.players-cards-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.player-stats-box {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 14px;
+  border-radius: var(--gp-radius-md);
+  margin-bottom: 12px;
+}
+
+.player-stat-item small {
+  display: block;
+  color: var(--gp-text-muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.player-stat-item > div {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-relics-row {
+  font-size: 12px;
+  color: var(--gp-text-sub);
 }
 
 .v2-detail-head-compact {
@@ -267,7 +601,27 @@
   color: var(--v2-text);
 }
 
-/* 4. Timeline Portrait Landscape Prompt Overlay */
+/* 4. Timeline Portrait Landscape Prompt Overlay & Touch Gesture Isolation */
+.v2-replays-root,
+.tl-page-shell {
+  overscroll-behavior: none;
+}
+
+.tl-overview-track,
+.tl-overview-track *,
+.tl-tracks-plot,
+.tl-tracks-plot * {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.tl-tracks-shell,
+.tl-inspector-scroll,
+.tl-overview-rounds,
+.timeline-type-pills {
+  overscroll-behavior: contain;
+}
+
 .tl-page-shell {
   position: relative;
 }
@@ -442,9 +796,53 @@
     gap: 8px !important;
   }
 
-  /* PlayersTab */
+  /* PlayersTab (compact 3-col density on mobile) */
+  :root:not([data-view-mode='desktop']) .players-page-intro {
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .players-cards-stack {
+    gap: 10px;
+  }
+
   :root:not([data-view-mode='desktop']) .player-card {
-    padding: 12px;
+    padding: 10px 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .player-card .player-head {
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  :root:not([data-view-mode='desktop']) .player-card .player-avatar-box {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+
+  :root:not([data-view-mode='desktop']) .player-stats-box {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+
+  :root:not([data-view-mode='desktop']) .player-stat-item small {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :root:not([data-view-mode='desktop']) .player-stat-item > div {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  :root:not([data-view-mode='desktop']) .player-relics-row .replay-relic img {
+    width: 28px;
+    height: 28px;
   }
 
   /* PerformanceTab */
@@ -494,6 +892,11 @@
 
   :root:not([data-view-mode='desktop']) .performance-card {
     padding: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-floating-tip {
+    max-width: min(240px, 78vw);
+    font-size: 11.5px;
   }
 
   :root:not([data-view-mode='desktop']) .merged-metrics-actions {
