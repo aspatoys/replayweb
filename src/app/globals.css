@@ -4,6 +4,7 @@
 @import "../styles/toys-tokens.css";
 @import "../styles/toys-primitives.css";
 @import "../styles/toys-replays.css";
+@import "../styles/toys-mobile.css";
 
 @custom-variant dark (&:is(.dark *));
 

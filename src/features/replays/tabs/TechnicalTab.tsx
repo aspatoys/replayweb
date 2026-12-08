@@ -26,6 +26,7 @@ import type {
   StatItemPayload,
 } from '@/lib/replay-engine/types';
 import { useReplayStore } from '@/stores/replayStore';
+import { useIsMobileUI } from '@/stores/viewportStore';
 import { fmtNum, qualityTone } from '../components/ReplayPrimitives';
 
 const QUALITY_CHART_COLORS: Record<string, string> = {
@@ -209,6 +210,7 @@ function QualityPieStatCard({ title, items }: { title: string; items?: StatItemP
 
 export function TechnicalTab({ report }: { report: ReplayReportPayload }) {
   const { ts } = useI18n();
+  const isMobileUI = useIsMobileUI();
   const selectedFrameIndex = useReplayStore((s) => s.selectedFrameIndex);
   const frameDetailCache = useReplayStore((s) => s.frameDetailCache);
   const frameDetailLoading = useReplayStore((s) => s.frameDetailLoading);
@@ -338,7 +340,7 @@ export function TechnicalTab({ report }: { report: ReplayReportPayload }) {
         </div>
       ) : (
         <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden' }}>
-          <Group orientation="horizontal" className="h-full">
+          <Group orientation={isMobileUI ? 'vertical' : 'horizontal'} className="h-full">
             <Panel defaultSize="54%" minSize="30%" className="tl-resizable-panel">
               <div
                 className="data-table-card"
@@ -379,7 +381,7 @@ export function TechnicalTab({ report }: { report: ReplayReportPayload }) {
               </div>
             </Panel>
 
-            <Separator className="tl-resize-sep-h" />
+            <Separator className={isMobileUI ? 'tl-resize-sep-v' : 'tl-resize-sep-h'} />
 
             <Panel defaultSize="46%" minSize="26%" className="tl-resizable-panel">
               <div className="frame-detail-box" style={{ height: '100%' }}>

@@ -30,6 +30,8 @@ import type {
   ReplayReportPayload,
 } from '@/lib/replay-engine/types';
 import { fmtNum, PLAYER_COLORS, SingleToggleGroup } from '../components/ReplayPrimitives';
+import { useIsMobileUI } from '@/stores/viewportStore';
+import { MergedMetricsChart } from './performance/MergedMetricsChart';
 
 const DICE_KIND_COLORS = {
   move: '#38bdf8',
@@ -1072,12 +1074,16 @@ interface RoundDetailRow {
 
 export function PerformanceTab({ report }: { report: ReplayReportPayload }) {
   const { ts } = useI18n();
+  const isMobileUI = useIsMobileUI();
   const data = report.performance ?? [];
   const players = report.players ?? [];
 
   const [cumulative, setCumulative] = useState(true);
+  const [chartLayoutOverride, setChartLayoutOverride] = useState<'split' | 'merged' | null>(null);
   const [hiddenPlayers, setHiddenPlayers] = useState<Set<string>>(() => new Set());
   const [damageSource, setDamageSource] = useState<DamageSourceFilter>('all');
+
+  const mergedMode = (chartLayoutOverride ?? (isMobileUI ? 'merged' : 'split')) === 'merged';
 
   const colorOf = useCallback(
     (id: string | number): string => {
@@ -1398,6 +1404,19 @@ export function PerformanceTab({ report }: { report: ReplayReportPayload }) {
             />
           </div>
 
+          <div className="performance-control-group">
+            <span className="performance-control-label">{ts('图表模式')}</span>
+            <SingleToggleGroup<'split' | 'merged'>
+              ariaLabel={ts('图表展示模式')}
+              value={mergedMode ? 'merged' : 'split'}
+              onChange={(next) => setChartLayoutOverride(next)}
+              options={[
+                { value: 'split', label: ts('分表展示') },
+                { value: 'merged', label: ts('合并图表') },
+              ]}
+            />
+          </div>
+
           <div className="performance-players">
             {data.map((item) => {
               const idStr = String(item.playerId);
@@ -1442,26 +1461,49 @@ export function PerformanceTab({ report }: { report: ReplayReportPayload }) {
         </div>
 
         <div className="performance-section-head">
-          <h4>{ts('逐回合核心指标走势')}</h4>
-          <SyncSectionSubtitle />
+          <h4>{mergedMode ? ts('多指标合并走势对比') : ts('逐回合核心指标走势')}</h4>
+          {mergedMode ? (
+            <p>
+              {ts(
+                '已将多个回合趋势合并至同一图表，不同指标采用独立端点图形与线型；随时可切回「分表展示」查看全部 11 项独立曲线。',
+              )}
+            </p>
+          ) : (
+            <SyncSectionSubtitle />
+          )}
         </div>
 
-        <div className="performance-charts-grid">
-          {METRICS.map((metric) => (
-            <MetricTrendCard
-              key={metric.key}
-              metric={metric}
-              cumulative={cumulative}
-              damageSource={damageSource}
-              onDamageSourceChange={setDamageSource}
-              rounds={rounds}
-              visible={visible}
-              players={players}
-              colorOf={colorOf}
-              playerName={playerName}
-            />
-          ))}
-        </div>
+        {mergedMode ? (
+          <MergedMetricsChart
+            metrics={METRICS}
+            cumulative={cumulative}
+            damageSource={damageSource}
+            damageSourceOptions={DAMAGE_SOURCE_OPTIONS}
+            onDamageSourceChange={setDamageSource}
+            rounds={rounds}
+            visible={visible}
+            colorOf={colorOf}
+            playerName={playerName}
+            isMobile={isMobileUI}
+          />
+        ) : (
+          <div className="performance-charts-grid">
+            {METRICS.map((metric) => (
+              <MetricTrendCard
+                key={metric.key}
+                metric={metric}
+                cumulative={cumulative}
+                damageSource={damageSource}
+                onDamageSourceChange={setDamageSource}
+                rounds={rounds}
+                visible={visible}
+                players={players}
+                colorOf={colorOf}
+                playerName={playerName}
+              />
+            ))}
+          </div>
+        )}
 
         <div className="performance-section-head">
           <h4>{ts('玩家承受伤害来源构成')}</h4>

@@ -427,7 +427,7 @@ export function TimelineTracksViewport({
     setHoverTip(tip);
   }, [findNearestHoverTarget, onHoverFrameChange]);
 
-  const handleMouseMove = (e: React.MouseEvent) => {
+  const handlePointerMove = (e: React.PointerEvent) => {
     latestMouseRef.current = { clientX: e.clientX, clientY: e.clientY };
     const pd = panDragRef.current;
     const rect = plotRectRef.current ?? plotRef.current?.getBoundingClientRect();
@@ -452,12 +452,13 @@ export function TimelineTracksViewport({
       return;
     }
 
+    if (e.pointerType === 'touch') return;
     if (rafRef.current === null) {
       rafRef.current = requestAnimationFrame(flushHover);
     }
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerLeave = () => {
     latestMouseRef.current = null;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
@@ -470,15 +471,18 @@ export function TimelineTracksViewport({
     setLiveBrush(null);
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0 && e.button !== 1) return;
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
     const el = plotRef.current;
     if (!el) return;
     if (e.button === 1) e.preventDefault();
+    el.setPointerCapture?.(e.pointerId);
     const rect = el.getBoundingClientRect();
     plotRectRef.current = { left: rect.left, width: rect.width, top: rect.top };
     const localX = e.clientX - rect.left;
-    const useBrush = e.button === 0 && (e.shiftKey || (dragTool === 'select' && !e.altKey));
+    const useBrush =
+      (e.pointerType !== 'mouse' || e.button === 0) &&
+      (e.shiftKey || (dragTool === 'select' && !e.altKey));
     const anchor = xToFrame(localX);
     if (!useBrush) setIsDraggingPan(true);
     else setLiveBrush({ start: anchor, end: anchor });
@@ -492,7 +496,7 @@ export function TimelineTracksViewport({
     };
   };
 
-  const handleMouseUp = (e: React.MouseEvent) => {
+  const handlePointerUp = (e: React.PointerEvent) => {
     const pd = panDragRef.current;
     panDragRef.current = null;
     setIsDraggingPan(false);
@@ -618,11 +622,12 @@ export function TimelineTracksViewport({
       <div
         ref={plotRef}
         className={`tl-tracks-plot mode-${dragTool}${isDraggingPan ? ' is-grabbing' : ''}`}
-        style={{ height: laneLayout.totalHeight }}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseLeave}
+        style={{ height: laneLayout.totalHeight, touchAction: 'pan-y' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerLeave}
+        onPointerLeave={handlePointerLeave}
         onDoubleClick={handleDoubleClick}
       >
         <canvas ref={canvasRef} className="tl-tracks-canvas" style={{ height: laneLayout.totalHeight }} />

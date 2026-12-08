@@ -1,13 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 import { parseAsStringEnum, useQueryState } from 'nuqs';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n/context';
 import type { ReplayReportPayload } from '@/lib/replay-engine/types';
-import { useReplayStore } from '@/stores/replayStore';
 import { PerformanceTab } from './tabs/PerformanceTab';
 import { PlayersTab } from './tabs/PlayersTab';
 import { RelicsTab } from './tabs/RelicsTab';
@@ -39,63 +36,15 @@ const DETAIL_TABS: Array<{ id: ReplayTabKey; key: string; fallback: string }> = 
 ];
 
 export function ReplayWorkspace({ report }: { report: ReplayReportPayload }) {
-  const router = useRouter();
   const { t, ts } = useI18n();
-  const triggerExport = useReplayStore((s) => s.triggerExport);
-  const resetToLanding = useReplayStore((s) => s.resetToLanding);
-
   const [activeTab, setActiveTab] = useQueryState(
     'tab',
     parseAsStringEnum<ReplayTabKey>([...TAB_KEYS]).withDefault('summary'),
   );
 
-  const frameCountText =
-    report.match?.frameCount != null ? `${report.match.frameCount.toLocaleString()} ${ts('帧')}` : '';
-  const fileTitle = report.file?.fileName || report.match?.replayId || ts('对战回放');
-  const fileMeta = [report.file?.fileSizeText, frameCountText].filter(Boolean).join(' · ');
-
-  const handleBack = () => {
-    resetToLanding();
-    router.push('/');
-  };
-
   return (
     <main className="v2-replays-root flex-1 min-h-0">
-      <div className="v2-detail-head">
-        <div className="v2-head" style={{ marginBottom: 12 }}>
-          <button type="button" className="v2-btn line" onClick={handleBack}>
-            <ArrowLeft style={{ width: 15, height: 15 }} />
-            {t('replay.back_to_list') || ts('返回回放列表')}
-          </button>
-          <div style={{ minWidth: 0 }}>
-            <h1
-              style={{
-                fontSize: 18,
-                fontWeight: 700,
-                margin: 0,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {fileTitle}
-            </h1>
-            {fileMeta ? (
-              <div className="v2-muted" style={{ fontSize: 12 }}>
-                {fileMeta}
-              </div>
-            ) : null}
-          </div>
-          <span className="v2-top-spacer" />
-          <button
-            type="button"
-            className="v2-btn line"
-            onClick={() => void triggerExport('report-json')}
-          >
-            {ts('导出完整 JSON')}
-          </button>
-        </div>
-
+      <div className="v2-detail-head v2-detail-head-compact">
         <Tabs
           value={activeTab}
           onValueChange={(v) => {
@@ -114,7 +63,7 @@ export function ReplayWorkspace({ report }: { report: ReplayReportPayload }) {
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
-                className={`h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-[14px] py-[8px] text-[14px] font-normal shadow-none after:hidden ${
+                className={`h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-[12px] py-[6px] text-[13px] font-normal shadow-none after:hidden ${
                   activeTab === tab.id ? 'on' : ''
                 }`}
               >

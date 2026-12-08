@@ -3,14 +3,19 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowLeft,
   ArrowUpCircle,
   Check,
   ChevronDown,
   Download,
+  FileJson,
   Globe,
   Link2,
+  Monitor,
   Moon,
+  MoreHorizontal,
   Search,
+  Smartphone,
   Sun,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -20,6 +25,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -35,6 +41,7 @@ import { useI18n } from '@/i18n/context';
 import { SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n/engine';
 import { isValidReplayId, normalizeReplayId, type ReplayCdnOption } from '@/lib/cdn';
 import { useReplayStore } from '@/stores/replayStore';
+import { useIsMobileLandscape, useIsMobileUI, useViewportStore } from '@/stores/viewportStore';
 import { AssetImage } from './components/ReplayPrimitives';
 
 const CDN_LABELS: Record<ReplayCdnOption, string> = {
@@ -73,6 +80,11 @@ export function ReplayHeader() {
   const triggerExport = useReplayStore((s) => s.triggerExport);
   const resetToLanding = useReplayStore((s) => s.resetToLanding);
 
+  const viewMode = useViewportStore((s) => s.viewMode);
+  const toggleViewMode = useViewportStore((s) => s.toggleViewMode);
+  const isMobileUI = useIsMobileUI();
+  const isMobileLandscape = useIsMobileLandscape();
+
   const [quickId, setQuickId] = React.useState('');
   const [copied, setCopied] = React.useState(false);
   const [theme, setTheme] = React.useState<'dark' | 'light'>('dark');
@@ -84,7 +96,7 @@ export function ReplayHeader() {
       setTheme(next);
       applyThemeToDocument(next);
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, []);
 
@@ -148,37 +160,86 @@ export function ReplayHeader() {
     router.push('/');
   };
 
+  const handleToggleViewMode = () => {
+    const goingDesktop = viewMode !== 'desktop';
+    toggleViewMode();
+    toast.success(goingDesktop ? ts('已切换为 PC 版视角（支持双指缩放）') : ts('已恢复自适应移动视角'));
+  };
+
   const busy = status === 'downloading' || status === 'analyzing';
+  const frameCountText =
+    report?.match?.frameCount != null ? `${report.match.frameCount.toLocaleString()} ${ts('帧')}` : '';
+  const fileTitle = report?.file?.fileName || report?.match?.replayId || ts('对战回放');
+  const fileMeta = [report?.file?.fileSizeText, frameCountText].filter(Boolean).join(' · ');
+  const isDesktopForced = viewMode === 'desktop';
+  const compactBar = isMobileUI || isMobileLandscape;
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-[var(--v2-border)] bg-[var(--v2-panel)] backdrop-blur-md">
-      <div className="flex h-12 w-full items-center justify-between gap-3 px-4">
-        {/* Brand */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={handleGoHome}
-            className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-[var(--v2-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <AssetImage
-              src="/assets/UT_AccountHeadShot_70902.webp"
-              alt="Astral Party"
-              className="size-7 rounded-md [image-rendering:pixelated]"
-            />
-            <div className="hidden sm:block leading-tight">
-              <div className="text-[13px] font-semibold tracking-tight text-foreground">
-                Astral Party Replay
+    <header className="replay-topbar sticky top-0 z-30 shrink-0 border-b border-[var(--v2-border)] bg-[var(--v2-panel)] backdrop-blur-md">
+      <div
+        className={`replay-topbar-inner flex w-full items-center justify-between gap-2 px-3 ${
+          isMobileLandscape ? 'h-9' : compactBar ? 'h-10' : 'h-11'
+        }`}
+      >
+        {/* Left: Brand (on landing) OR Compact Back + Replay Title (when viewing report) */}
+        {report ? (
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleGoHome}
+              aria-label={ts('返回首页')}
+              title={ts('返回首页')}
+              className="h-7 shrink-0 gap-1 px-2 text-xs"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              {!compactBar ? <span>{ts('返回')}</span> : null}
+            </Button>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h1 className="truncate text-[13px] font-bold text-foreground sm:text-[14px]">
+                  {compactBar && report.match.mapName
+                    ? `${report.match.mapName} · ${fileTitle}`
+                    : fileTitle}
+                </h1>
+                {!compactBar && fileMeta ? (
+                  <span className="hidden md:inline shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                    {fileMeta}
+                  </span>
+                ) : null}
               </div>
-              <div className="text-[11px] text-muted-foreground">{ts('吉星派对在线回放解析')}</div>
             </div>
-          </button>
-        </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={handleGoHome}
+              className="flex items-center gap-2 rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-[var(--v2-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <AssetImage
+                src="/assets/UT_AccountHeadShot_70902.webp"
+                alt="Astral Party"
+                className="size-7 rounded-md [image-rendering:pixelated]"
+              />
+              <div className="leading-tight">
+                <div className="text-[13px] font-semibold tracking-tight text-foreground">
+                  Astral Party Replay
+                </div>
+                {!compactBar ? (
+                  <div className="text-[11px] text-muted-foreground">{ts('吉星派对在线回放解析')}</div>
+                ) : null}
+              </div>
+            </button>
+          </div>
+        )}
 
-        {/* Quick Replay ID Jump when viewing a report */}
-        {report && (
+        {/* Quick Replay ID Jump (Desktop Wide only, so header stays single slim row) */}
+        {report && !compactBar && (
           <form
             onSubmit={handleQuickJump}
-            className="hidden lg:flex items-center gap-1.5 flex-1 max-w-md"
+            className="hidden xl:flex items-center gap-1.5 w-[360px] shrink-0"
           >
             <Input
               value={quickId}
@@ -196,7 +257,7 @@ export function ReplayHeader() {
               spellCheck={false}
               enterKeyHint="go"
               aria-label={ts('输入回放 ID 快速跳转')}
-              className="h-8 bg-card/80 text-xs font-mono"
+              className="h-7 bg-card/80 text-xs font-mono"
             />
             <Select
               value={activeCdn}
@@ -204,7 +265,7 @@ export function ReplayHeader() {
                 if (v) setActiveCdn(v as ReplayCdnOption);
               }}
             >
-              <SelectTrigger size="sm" className="w-[148px] bg-card/80 text-xs" aria-label={ts('服务器线路')}>
+              <SelectTrigger size="sm" className="h-7 w-[124px] bg-card/80 text-xs" aria-label={ts('服务器线路')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -215,16 +276,16 @@ export function ReplayHeader() {
                 ))}
               </SelectContent>
             </Select>
-            <Button type="submit" size="sm" variant="secondary" disabled={busy} className="gap-1">
-              <Search className="size-3.5" />
+            <Button type="submit" size="sm" variant="secondary" disabled={busy} className="h-7 gap-1 px-2.5 text-xs">
+              <Search className="size-3.5" aria-hidden="true" />
               {ts('解析')}
             </Button>
           </form>
         )}
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2 shrink-0">
-          {report && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {report && !compactBar && (
             <>
               {isValidReplayId(report.match.replayId || activeReplayId) && (
                 <Button
@@ -232,25 +293,26 @@ export function ReplayHeader() {
                   size="sm"
                   variant="outline"
                   onClick={handleShareLink}
-                  className="h-8 gap-1.5 text-xs"
+                  aria-label={ts('分享链接')}
+                  className="h-7 gap-1 px-2 text-xs"
                 >
                   {copied ? (
-                    <Check className="size-3.5 text-emerald-400" />
+                    <Check className="size-3.5 text-emerald-400" aria-hidden="true" />
                   ) : (
-                    <Link2 className="size-3.5" />
+                    <Link2 className="size-3.5" aria-hidden="true" />
                   )}
-                  <span className="hidden sm:inline">{ts('分享链接')}</span>
+                  <span className="hidden md:inline">{ts('分享')}</span>
                 </Button>
               )}
 
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" />
+                    <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" />
                   }
                 >
-                  <Download className="size-3.5" />
-                  <span className="hidden sm:inline">{ts('回放文件')}</span>
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{ts('导出 / 文件')}</span>
                   {versionInfo?.canUpgrade && (
                     <Badge
                       variant="secondary"
@@ -259,18 +321,22 @@ export function ReplayHeader() {
                       {ts('可升级')}
                     </Badge>
                   )}
-                  <ChevronDown className="size-3 opacity-70" />
+                  <ChevronDown className="size-3 opacity-70" aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuItem onClick={() => void triggerExport('report-json')}>
+                    <FileJson className="size-4" aria-hidden="true" />
+                    {ts('导出完整 JSON')}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => void triggerExport('raw-bin')}>
-                    <Download className="size-4" />
+                    <Download className="size-4" aria-hidden="true" />
                     {ts('下载原始回放文件')}
                   </DropdownMenuItem>
                   {versionInfo?.canUpgrade && (
                     <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => void triggerExport('upgraded-bin')}>
-                        <ArrowUpCircle className="size-4 text-amber-400" />
+                        <ArrowUpCircle className="size-4 text-amber-400" aria-hidden="true" />
                         <div className="flex flex-col">
                           <span>
                             {ts('升级到')} {versionInfo.targetVersion} {ts('下载')}
@@ -297,33 +363,140 @@ export function ReplayHeader() {
             </>
           )}
 
-          {/* Theme Toggle (Toys Dark / Light parity) */}
+          {/* PC View / Mobile View Switch */}
           <Button
             type="button"
-            size="icon-sm"
-            variant="outline"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? ts('切换到浅色主题') : ts('切换到深色主题')}
-            title={theme === 'dark' ? ts('切换到浅色主题') : ts('切换到深色主题')}
-            className="h-8 w-8"
+            size="sm"
+            variant={isDesktopForced ? 'default' : 'outline'}
+            onClick={handleToggleViewMode}
+            aria-pressed={isDesktopForced}
+            aria-label={isDesktopForced ? ts('切回移动自适应视角') : ts('切换到 PC 版视角')}
+            title={isDesktopForced ? ts('当前：PC 版视角（点击切回自适应）') : ts('切换为 PC 版完整视角')}
+            className="h-7 gap-1 px-2 text-xs"
           >
-            {theme === 'dark' ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+            {isDesktopForced ? (
+              <Smartphone className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Monitor className="size-3.5" aria-hidden="true" />
+            )}
+            <span>{isDesktopForced ? ts('移动版') : ts('PC 视角')}</span>
           </Button>
 
-          {/* Language Selector */}
-          <Select value={lang} onValueChange={handleLanguageChange}>
-            <SelectTrigger size="sm" className="h-8 w-[116px] bg-card/80 text-xs" aria-label={ts('界面语言')}>
-              <Globe className="size-3.5 text-muted-foreground mr-1" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {SUPPORTED_LANGUAGES.map((opt) => (
-                <SelectItem key={opt.code} value={opt.code}>
-                  {opt.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {/* Desktop Theme + Language inline; Mobile packs extra controls cleanly into overflow menu */}
+          {!compactBar ? (
+            <>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? ts('切换到浅色主题') : ts('切换到深色主题')}
+                title={theme === 'dark' ? ts('切换到浅色主题') : ts('切换到深色主题')}
+                className="h-7 w-7"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Moon className="size-3.5" aria-hidden="true" />
+                )}
+              </Button>
+
+              <Select value={lang} onValueChange={handleLanguageChange}>
+                <SelectTrigger size="sm" className="h-7 w-[108px] bg-card/80 text-xs" aria-label={ts('界面语言')}>
+                  <Globe className="size-3.5 text-muted-foreground mr-1" aria-hidden="true" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {SUPPORTED_LANGUAGES.map((opt) => (
+                    <SelectItem key={opt.code} value={opt.code}>
+                      {opt.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="outline"
+                    aria-label={ts('更多操作与设置')}
+                    className="h-7 w-7"
+                  />
+                }
+              >
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                {report && (
+                  <>
+                    <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground truncate">
+                      {fileTitle} {fileMeta ? `· ${fileMeta}` : ''}
+                    </DropdownMenuLabel>
+                    {isValidReplayId(report.match.replayId || activeReplayId) && (
+                      <DropdownMenuItem onClick={handleShareLink}>
+                        <Link2 className="size-4" aria-hidden="true" />
+                        {ts('复制分享链接')}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => void triggerExport('report-json')}>
+                      <FileJson className="size-4" aria-hidden="true" />
+                      {ts('导出完整 JSON')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void triggerExport('raw-bin')}>
+                      <Download className="size-4" aria-hidden="true" />
+                      {ts('下载原始回放文件')}
+                    </DropdownMenuItem>
+                    {versionInfo?.canUpgrade && (
+                      <DropdownMenuItem onClick={() => void triggerExport('upgraded-bin')}>
+                        <ArrowUpCircle className="size-4 text-amber-400" aria-hidden="true" />
+                        <span>
+                          {ts('升级到')} {versionInfo.targetVersion} {ts('下载')}
+                        </span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => void triggerExport('relics-txt')}>
+                      {ts('导出 AI 复盘摘要 (.txt)')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void triggerExport('relics-csv')}>
+                      {ts('导出筹码表格 (.csv)')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void triggerExport('shops-csv')}>
+                      {ts('导出商店记录 (.csv)')}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+
+                <DropdownMenuItem onClick={toggleTheme}>
+                  {theme === 'dark' ? (
+                    <Sun className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Moon className="size-4" aria-hidden="true" />
+                  )}
+                  {theme === 'dark' ? ts('切换到浅色主题') : ts('切换到深色主题')}
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
+                  {ts('界面语言')}
+                </DropdownMenuLabel>
+                {SUPPORTED_LANGUAGES.map((opt) => (
+                  <DropdownMenuItem
+                    key={opt.code}
+                    onClick={() => void handleLanguageChange(opt.code)}
+                  >
+                    <Globe className="size-3.5 opacity-70" aria-hidden="true" />
+                    <span className="flex-1">{opt.name}</span>
+                    {lang === opt.code ? <Check className="size-3.5 text-primary" aria-hidden="true" /> : null}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
     </header>

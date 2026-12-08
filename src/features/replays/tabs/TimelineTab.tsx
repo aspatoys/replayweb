@@ -1,7 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import { Monitor, RotateCw, Smartphone, ZoomIn, ZoomOut } from 'lucide-react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useI18n } from '@/i18n/context';
@@ -10,6 +13,12 @@ import type {
   TimelineFrameEventPayload,
   TimelineSpanPayload,
 } from '@/lib/replay-engine/types';
+import {
+  useIsMobileLandscape,
+  useIsMobilePortrait,
+  useIsMobileUI,
+  useViewportStore,
+} from '@/stores/viewportStore';
 import { TimelineInspector } from './timeline/TimelineInspector';
 import { TimelineOverviewStrip } from './timeline/TimelineOverviewStrip';
 import { TimelineTracksViewport } from './timeline/TimelineTracksViewport';
@@ -23,6 +32,10 @@ import {
 
 export function TimelineTab({ report }: { report: ReplayReportPayload }) {
   const { ts } = useI18n();
+  const isMobileUI = useIsMobileUI();
+  const isMobilePortrait = useIsMobilePortrait();
+  const isMobileLandscape = useIsMobileLandscape();
+  const setViewMode = useViewportStore((s) => s.setViewMode);
   const timeline = React.useMemo(() => resolveNormalizedTimeline(report), [report]);
   const assetLookup = React.useMemo(() => buildTimelineAssetLookup(report), [report]);
   const maxIdx = Math.max(0, timeline.frameCount - 1);
@@ -31,10 +44,41 @@ export function TimelineTab({ report }: { report: ReplayReportPayload }) {
   const [catFilter, setCatFilter] = React.useState<TimelineCategoryFilter>('all');
   const [showAllFrames, setShowAllFrames] = React.useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = React.useState(false);
+  const [dismissedPortraitPrompt, setDismissedPortraitPrompt] = React.useState(false);
   const [dragTool, setDragTool] = React.useState<'pan' | 'select'>('pan');
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
   const hoverFrameRef = React.useRef<number | null>(null);
+  const autoCollapsedLandscapeRef = React.useRef(false);
+
+  // On compact landscape phones, collapse the bottom inspector initially so tracks get full room
+  React.useEffect(() => {
+    if (isMobileLandscape && !autoCollapsedLandscapeRef.current) {
+      autoCollapsedLandscapeRef.current = true;
+      setInspectorCollapsed(true);
+    } else if (!isMobileLandscape) {
+      autoCollapsedLandscapeRef.current = false;
+    }
+  }, [isMobileLandscape]);
+
+  const handleRequestLandscape = React.useCallback(async () => {
+    try {
+      const rootEl = document.documentElement;
+      if (rootEl.requestFullscreen && !document.fullscreenElement) {
+        await rootEl.requestFullscreen();
+      }
+      const orientation = screen.orientation as ScreenOrientation & {
+        lock?: (mode: string) => Promise<void>;
+      };
+      if (orientation && typeof orientation.lock === 'function') {
+        await orientation.lock('landscape');
+        return;
+      }
+    } catch {
+      // iOS Safari and some mobile browsers disallow programmatic orientation lock
+    }
+    toast.info(ts('请横向旋转手机，并确认系统未开启“竖屏方向锁定”。'));
+  }, [ts]);
 
   const [viewRange, setViewRange] = React.useState<[number, number]>([0, maxIdx]);
   const [focusRange, setFocusRange] = React.useState<[number, number]>([0, maxIdx]);
@@ -373,10 +417,56 @@ export function TimelineTab({ report }: { report: ReplayReportPayload }) {
     />
   );
 
+  const showPortraitGate = isMobilePortrait && !dismissedPortraitPrompt;
+  const showTouchZoom = isMobileUI || isMobileLandscape;
+
   return (
     <div
-      className={`replay-view replay-view-flex tl-page-shell${inspectorCollapsed ? ' inspector-collapsed' : ''}`}
+      className={`replay-view replay-view-flex tl-page-shell${inspectorCollapsed ? ' inspector-collapsed' : ''}${
+        isMobileLandscape ? ' is-mobile-landscape' : ''
+      }`}
     >
+      {showPortraitGate ? (
+        <div className="tl-landscape-gate" role="dialog" aria-modal="false" aria-label={ts('建议横屏观看时间轴')}>
+          <div className="tl-landscape-gate-card">
+            <div className="tl-landscape-icon-wrap" aria-hidden="true">
+              <Smartphone className="tl-landscape-phone-icon size-11" />
+              <RotateCw className="tl-landscape-rotate-badge size-5" />
+            </div>
+            <h3>{ts('建议横屏观看时间轴')}</h3>
+            <p>
+              {ts(
+                '帧级多玩家泳道与阶段条需要更宽的横向视野。请将手机横向旋转以获得最佳操作与缩放体验。',
+              )}
+            </p>
+            <div className="tl-landscape-gate-actions">
+              <Button type="button" onClick={() => void handleRequestLandscape()} className="gap-1.5">
+                <RotateCw className="size-4" aria-hidden="true" />
+                {ts('切换横屏观看')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setViewMode('desktop')}
+                className="gap-1.5"
+              >
+                <Monitor className="size-4" aria-hidden="true" />
+                {ts('切换 PC 视角')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setDismissedPortraitPrompt(true)}
+                className="text-muted-foreground"
+              >
+                {ts('继续竖屏查看')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {/* Top Timeline Toolbar */}
       <div className="tl-toolbar">
         <div className="tl-toolbar-left">
@@ -398,6 +488,29 @@ export function TimelineTab({ report }: { report: ReplayReportPayload }) {
               ⬚ {ts('框选')}
             </button>
           </div>
+
+          {showTouchZoom ? (
+            <div className="tl-tool-switch" role="group" aria-label={ts('缩放时间轴')}>
+              <button
+                type="button"
+                className="tl-tool-btn"
+                onClick={() => zoomAround(0.65)}
+                aria-label={ts('放大时间轴')}
+                title={ts('放大')}
+              >
+                <ZoomIn className="size-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="tl-tool-btn"
+                onClick={() => zoomAround(1.5)}
+                aria-label={ts('缩小时间轴')}
+                title={ts('缩小')}
+              >
+                <ZoomOut className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
 
           <div className="timeline-type-pills" role="group" aria-label={ts('事件类型筛选')}>
             {TIMELINE_FILTER_PILLS.map((pill) => (

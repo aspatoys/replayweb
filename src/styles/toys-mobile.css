@@ -1,0 +1,661 @@
+/* Mobile adaptation, compact top chrome, PC-view override,
+ * merged multi-metric chart styling, and Timeline landscape guidance. */
+
+/* 1. Compact Top Chrome & Safe-Area Support (All Viewports) */
+.replay-topbar {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.v2-detail-head-compact {
+  padding: 0 18px 0 !important;
+  border-bottom: 1px solid var(--v2-border);
+  background: var(--v2-panel);
+}
+
+.v2-detail-head-compact .v2-tabs {
+  border-bottom: 0;
+}
+
+.replay-view {
+  scroll-padding-top: 84px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+}
+
+/* 2. Forced PC View Mode (preserves full desktop width & pinch-zoom on mobile) */
+:root[data-view-mode='desktop'] body {
+  min-width: 1220px;
+}
+
+/* 3. Merged Multi-Metric Chart Styles (PC + Mobile) */
+.merged-metrics-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.merged-metrics-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.merged-metrics-title-group {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.merged-metrics-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--gp-text-muted);
+  line-height: 1.45;
+}
+
+.merged-metrics-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.merged-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.merged-preset-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--v2-border-strong);
+  background: var(--v2-well);
+  color: var(--gp-text-sub);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.merged-preset-btn:hover {
+  color: var(--v2-text);
+  border-color: var(--gp-pink);
+}
+
+.merged-preset-btn.active {
+  background: rgba(244, 63, 126, 0.16);
+  border-color: rgba(244, 63, 126, 0.55);
+  color: var(--v2-text);
+}
+
+.merged-metric-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.merged-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--gp-radius-full);
+  border: 1px solid var(--v2-border-strong);
+  background: var(--v2-well);
+  color: var(--gp-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.merged-metric-pill:hover {
+  color: var(--v2-text);
+  border-color: var(--ui-input-border-hover);
+}
+
+.merged-metric-pill.is-selected {
+  background: rgba(244, 63, 126, 0.14);
+  border-color: rgba(244, 63, 126, 0.55);
+  color: var(--v2-text);
+}
+
+.merged-axis-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(245, 185, 66, 0.18);
+  color: var(--gp-gold);
+}
+
+.merged-legend-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--v2-well);
+  border: 1px solid var(--v2-border);
+  font-size: 11.5px;
+}
+
+.merged-legend-group {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.merged-legend-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gp-text-muted);
+}
+
+.merged-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gp-text-sub);
+  font-weight: 600;
+}
+
+.merged-player-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: none;
+}
+
+.merged-chart-stage {
+  width: 100%;
+  min-height: 260px;
+}
+
+.merged-tooltip {
+  min-width: 196px;
+  max-width: 290px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--v2-float);
+  border: 1px solid var(--v2-border-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  color: var(--v2-text);
+  font-size: 12px;
+}
+
+.merged-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid var(--v2-border);
+}
+
+.merged-tooltip-head span {
+  font-size: 11px;
+  color: var(--gp-text-muted);
+}
+
+.merged-tooltip-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.merged-tooltip-metric {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--v2-text);
+  margin-bottom: 3px;
+}
+
+.merged-tooltip-metric small {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--gp-text-muted);
+}
+
+.merged-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 4px;
+}
+
+.merged-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.merged-tooltip-row i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.merged-tooltip-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gp-text-sub);
+}
+
+.merged-tooltip-row strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-text);
+}
+
+/* 4. Timeline Portrait Landscape Prompt Overlay */
+.tl-page-shell {
+  position: relative;
+}
+
+.tl-landscape-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--gp-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.tl-landscape-gate-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 24px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--v2-border-strong);
+  background: var(--v2-panel-solid);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.tl-landscape-icon-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: rgba(244, 63, 126, 0.12);
+  border: 1px solid rgba(244, 63, 126, 0.35);
+  color: var(--gp-pink);
+  margin-bottom: 4px;
+}
+
+.tl-landscape-phone-icon {
+  animation: tl-phone-rotate 2.4s ease-in-out infinite;
+}
+
+.tl-landscape-rotate-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  color: var(--gp-gold);
+}
+
+@keyframes tl-phone-rotate {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  50%,
+  75% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-landscape-phone-icon {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}
+
+.tl-landscape-gate-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--v2-text);
+  text-wrap: balance;
+}
+
+.tl-landscape-gate-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--gp-text-muted);
+  text-wrap: pretty;
+}
+
+.tl-landscape-gate-actions {
+  margin-top: 6px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 5. Mobile Portrait & Narrow Viewport Adaptation (Disabled when PC View is active) */
+@media (max-width: 767px) {
+  :root:not([data-view-mode='desktop']) .v2-detail-head-compact {
+    padding: 0 8px 0 !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .v2-detail-head-compact .v2-tabs button {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+
+  :root:not([data-view-mode='desktop']) .replay-view {
+    padding: 10px 10px max(18px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .replay-view-flex {
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    gap: 8px;
+  }
+
+  /* SummaryTab */
+  :root:not([data-view-mode='desktop']) .summary-grid,
+  :root:not([data-view-mode='desktop']) .monster-summary-grid,
+  :root:not([data-view-mode='desktop']) .players-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .map-banner-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  :root:not([data-view-mode='desktop']) .map-img-box {
+    width: 100%;
+    height: 110px;
+  }
+
+  :root:not([data-view-mode='desktop']) .result-banner-card {
+    padding: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .result-top-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  :root:not([data-view-mode='desktop']) .result-top-bar > div:last-child {
+    text-align: left !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .metrics-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .transfer-summary {
+    padding: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .transfer-summary header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  :root:not([data-view-mode='desktop']) .transfer-player-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* PlayersTab */
+  :root:not([data-view-mode='desktop']) .player-card {
+    padding: 12px;
+  }
+
+  /* PerformanceTab */
+  :root:not([data-view-mode='desktop']) .performance-hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+    gap: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-hero h3 {
+    font-size: 18px;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-total {
+    min-width: 0;
+    padding: 8px 6px;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-total strong {
+    font-size: 18px;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-controls {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-control-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-charts-grid,
+  :root:not([data-view-mode='desktop']) .dice-grid,
+  :root:not([data-view-mode='desktop']) .damage-source-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .performance-card {
+    padding: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .merged-metrics-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  :root:not([data-view-mode='desktop']) .merged-metric-selector {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  :root:not([data-view-mode='desktop']) .merged-metric-selector::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root:not([data-view-mode='desktop']) .merged-metric-pill {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Tables & Filters (Relics, Shops, Technical) */
+  :root:not([data-view-mode='desktop']) .table-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  :root:not([data-view-mode='desktop']) .table-filter-bar .table-search-input,
+  :root:not([data-view-mode='desktop']) .table-filter-bar input[type='search'] {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .toys-datatable-wrap th,
+  :root:not([data-view-mode='desktop']) .toys-datatable-wrap td {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .tech-stats-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  /* Timeline Portrait Fallback (when user chooses "继续竖屏查看") */
+  :root:not([data-view-mode='desktop']) .tl-toolbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  :root:not([data-view-mode='desktop']) .tl-toolbar-left,
+  :root:not([data-view-mode='desktop']) .tl-toolbar-right {
+    width: 100%;
+    gap: 6px;
+  }
+
+  :root:not([data-view-mode='desktop']) .timeline-type-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+
+  :root:not([data-view-mode='desktop']) .timeline-type-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root:not([data-view-mode='desktop']) .tl-viewport-readout {
+    display: none;
+  }
+
+  :root:not([data-view-mode='desktop']) .tl-search-input {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  :root:not([data-view-mode='desktop']) .tl-lane-headers {
+    flex: 0 0 116px;
+    width: 116px;
+  }
+
+  :root:not([data-view-mode='desktop']) .tl-lane-avatar,
+  :root:not([data-view-mode='desktop']) .tl-lane-avatar-fallback {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+
+  :root:not([data-view-mode='desktop']) .tl-raw-frames-split {
+    flex-direction: column;
+  }
+
+  :root:not([data-view-mode='desktop']) .tl-raw-list-col {
+    flex: 0 0 46%;
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* 6. Compact Mobile Landscape Optimization (Especially for Timeline) */
+@media (max-height: 540px) and (orientation: landscape) {
+  :root:not([data-view-mode='desktop']) .v2-detail-head-compact {
+    padding-left: max(10px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(10px, env(safe-area-inset-right, 0px)) !important;
+  }
+
+  :root:not([data-view-mode='desktop']) .v2-detail-head-compact .v2-tabs button {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  :root:not([data-view-mode='desktop']) .replay-view-flex {
+    padding: 4px max(8px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px)) !important;
+    gap: 5px;
+  }
+}
+
+.tl-page-shell.is-mobile-landscape .tl-toolbar {
+  padding: 4px 8px;
+  gap: 6px;
+}
+
+.tl-page-shell.is-mobile-landscape .tl-viewport-readout {
+  display: none;
+}
+
+.tl-page-shell.is-mobile-landscape .tl-overview-shell {
+  padding: 4px 8px;
+  gap: 4px;
+}
+
+.tl-page-shell.is-mobile-landscape .tl-overview-rounds {
+  gap: 4px;
+}
+
+.tl-page-shell.is-mobile-landscape .tl-round-pill {
+  padding: 2px 7px;
+  font-size: 10.5px;
+}
+
+.tl-page-shell.is-mobile-landscape .tl-lane-headers {
+  flex: 0 0 132px;
+  width: 132px;
+}
+
+.tl-page-shell.is-mobile-landscape .tl-inspector-head {
+  padding: 5px 10px;
+}
+
+/* 7. Touch Target Ergonomics on Coarse Pointers */
+@media (pointer: coarse) {
+  :root:not([data-view-mode='desktop']) .merged-metric-pill,
+  :root:not([data-view-mode='desktop']) .merged-preset-btn,
+  :root:not([data-view-mode='desktop']) .performance-source-pill,
+  :root:not([data-view-mode='desktop']) .timeline-type-pill,
+  :root:not([data-view-mode='desktop']) .tl-mini-btn {
+    min-block-size: 32px;
+  }
+}
