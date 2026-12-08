@@ -1,0 +1,314 @@
+/* Core V2 UI primitives extracted from AstralParty.Toys (shell.css & forms.css)
+ * to guarantee 1:1 visual parity across dark & light themes alongside shadcn/ui. */
+
+.v2-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.v2-top-spacer {
+  flex: 1;
+}
+
+.v2-muted {
+  color: var(--gp-text-muted);
+}
+
+.v2-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--gp-text-sub);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    color var(--ui-motion-fast) ease,
+    background-color var(--ui-motion-fast) ease,
+    border-color var(--ui-motion-fast) ease,
+    box-shadow var(--ui-motion-normal) ease;
+}
+
+.v2-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.v2-btn.primary {
+  background: var(--gp-pink);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(244, 63, 126, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.v2-btn.primary:hover:not(:disabled) {
+  background: var(--gp-pink-hover);
+  box-shadow: 0 4px 12px rgba(244, 63, 126, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.v2-btn.line {
+  border: 1px solid var(--v2-border-strong);
+  background: color-mix(in srgb, var(--v2-panel-2-solid) 45%, transparent);
+}
+
+.v2-btn.line:hover:not(:disabled) {
+  background: var(--v2-hover);
+  border-color: var(--ui-input-border-hover);
+  color: var(--v2-text);
+}
+
+.v2-btn.ghost:hover:not(:disabled) {
+  background: var(--v2-hover);
+  color: var(--v2-text);
+}
+
+.v2-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.v2-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--v2-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.v2-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.v2-tabs button {
+  flex: none;
+  padding: 8px 14px;
+  color: var(--gp-text-muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: 14px;
+  white-space: nowrap;
+  background: transparent;
+  cursor: pointer;
+  transition: color var(--ui-motion-fast) ease, border-color var(--ui-motion-fast) ease;
+}
+
+.v2-tabs button:hover {
+  color: var(--v2-text);
+}
+
+.v2-tabs button.on,
+.v2-tabs button[aria-selected='true'] {
+  color: var(--v2-text);
+  font-weight: 500;
+  border-bottom-color: var(--gp-pink);
+}
+
+.table-search-input {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--gp-radius-full);
+  background: var(--ui-input-bg);
+  border: 1px solid var(--ui-input-border);
+  color: var(--v2-text);
+  font-size: 12.5px;
+  outline: none;
+  transition:
+    border-color var(--ui-motion-fast) ease,
+    background-color var(--ui-motion-fast) ease,
+    box-shadow var(--ui-motion-fast) ease;
+}
+
+.table-search-input::placeholder {
+  color: var(--gp-text-muted);
+  opacity: 0.78;
+}
+
+.table-search-input:focus,
+.table-search-input:focus-visible {
+  border-color: var(--gp-pink);
+  box-shadow: 0 0 0 3px var(--ui-pink-ring);
+}
+
+/* Segmented Control (matching Toys forms.css) */
+.ui-segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--v2-well);
+  border: 1px solid var(--ui-input-border);
+  min-height: 36px;
+}
+
+.ui-segmented-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--gp-text-muted);
+  white-space: nowrap;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-segmented-item:hover:not(:disabled):not([aria-checked='true']):not([data-pressed]) {
+  color: var(--v2-text);
+  background: var(--v2-hover);
+}
+
+.ui-segmented-item[aria-checked='true'],
+.ui-segmented-item[data-pressed] {
+  background: var(--v2-panel-2-solid);
+  color: var(--v2-text);
+  border-color: var(--v2-border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  font-weight: 600;
+}
+
+:root[data-theme='light'] .ui-segmented-item[aria-checked='true'],
+:root[data-theme='light'] .ui-segmented-item[data-pressed] {
+  background: #ffffff;
+  color: var(--gp-pink);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* DataTable integration inside Toys .light-table cards */
+.toys-datatable-wrap {
+  width: 100%;
+  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.toys-datatable-wrap table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 13px;
+}
+
+.toys-datatable-wrap thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.toys-datatable-wrap th {
+  padding: 11px 14px;
+  background: var(--v2-panel-solid);
+  color: var(--gp-text-sub);
+  font-weight: 800;
+  border-bottom: 1.5px solid var(--v2-border-strong);
+  white-space: nowrap;
+}
+
+.toys-datatable-wrap td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--v2-border);
+  color: var(--gp-text-sub);
+  vertical-align: middle;
+}
+
+.toys-datatable-wrap tbody tr:hover td {
+  background: rgba(244, 63, 126, 0.08);
+  color: var(--v2-text);
+}
+
+.toys-datatable-wrap tbody tr.selected td {
+  background: rgba(244, 63, 126, 0.16);
+  color: var(--v2-text);
+}
+
+/* Ensure resizable panels play nicely with toys flex layouts */
+.tl-resizable-group {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tl-resizable-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.tl-resizable-panel > .tl-tracks-shell,
+.tl-resizable-panel > .tl-inspector {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+  height: 100%;
+}
+
+.tl-resize-sep-v {
+  height: 6px;
+  background: transparent;
+  cursor: row-resize;
+  position: relative;
+  flex: none;
+}
+
+.tl-resize-sep-v::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--v2-border-strong);
+  transition: background-color 150ms ease, width 150ms ease;
+}
+
+.tl-resize-sep-v:hover::after,
+.tl-resize-sep-v[data-resize-handle-state='drag']::after {
+  background: var(--gp-pink);
+  width: 72px;
+}
+
+.tl-resize-sep-h {
+  width: 8px;
+  background: transparent;
+  cursor: col-resize;
+  position: relative;
+  flex: none;
+}
+
+.tl-resize-sep-h::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--v2-border-strong);
+  transition: background-color 150ms ease, height 150ms ease;
+}
+
+.tl-resize-sep-h:hover::after,
+.tl-resize-sep-h[data-resize-handle-state='drag']::after {
+  background: var(--gp-pink);
+  height: 72px;
+}
