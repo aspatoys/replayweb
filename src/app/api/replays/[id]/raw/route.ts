@@ -1,8 +1,3 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import fsp from 'node:fs/promises';
-import path from 'node:path';
-import { Readable } from 'node:stream';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   getCdnUrl,
@@ -15,43 +10,41 @@ import {
   type ConcreteReplayCdn,
 } from '@/lib/cdn';
 
-export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const CACHE_ROOT = path.join(process.cwd(), '.cache', 'replays');
 const UPSTREAM_TIMEOUT_MS = 120_000;
+const EDGE_CACHE_MAX_BYTES = 64 * 1024 * 1024; // Only tee into Cloudflare edge cache for <= 64 MB replays
 
-function getCachePath(cdn: ConcreteReplayCdn, replayId: string): string {
-  return path.join(CACHE_ROOT, cdn, replayId);
+interface EdgeCacheLike {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
 }
 
-async function tryServeFromCache(
-  candidates: ConcreteReplayCdn[],
-  replayId: string,
-): Promise<Response | null> {
-  for (const cdn of candidates) {
-    const filePath = getCachePath(cdn, replayId);
-    try {
-      const stat = await fsp.stat(filePath);
-      if (!stat.isFile() || stat.size < 6) continue;
-
-      const nodeStream = fs.createReadStream(filePath);
-      const webStream = Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
-      return new Response(webStream, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/octet-stream',
-          'Content-Length': String(stat.size),
-          'X-Resolved-Cdn': cdn,
-          'X-Cache': 'HIT',
-          'Cache-Control': 'public, max-age=86400',
-        },
-      });
-    } catch {
-      // Cache miss
-    }
+function getEdgeCache(): EdgeCacheLike | null {
+  try {
+    const g = globalThis as unknown as { caches?: { default?: EdgeCacheLike } };
+    return g.caches?.default ?? null;
+  } catch {
+    return null;
   }
-  return null;
+}
+
+function buildEdgeCacheRequest(origin: string, cdn: ConcreteReplayCdn, replayId: string): Request {
+  return new Request(`${origin}/__replay-edge-cache/${cdn}/${replayId}`, { method: 'GET' });
+}
+
+async function scheduleWaitUntil(promise: Promise<unknown>): Promise<void> {
+  try {
+    const mod = await import('@opennextjs/cloudflare');
+    const ctx = mod.getCloudflareContext()?.ctx;
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(promise);
+      return;
+    }
+  } catch {
+    // Running outside Cloudflare Workers (e.g., local next dev/start)
+  }
+  promise.catch(() => {});
 }
 
 function concatChunks(chunks: Uint8Array[]): Uint8Array {
@@ -82,9 +75,28 @@ export async function GET(
 
   const cdnParam = normalizeCdnOption(request.nextUrl.searchParams.get('cdn'));
   const candidates = resolveCdnCandidates(cdnParam);
+  const edgeCache = getEdgeCache();
+  const origin = request.nextUrl.origin;
 
-  const cachedResponse = await tryServeFromCache(candidates, replayId);
-  if (cachedResponse) return cachedResponse;
+  // Check Cloudflare Edge Cache first across candidate CDNs
+  if (edgeCache) {
+    for (const cdn of candidates) {
+      try {
+        const cached = await edgeCache.match(buildEdgeCacheRequest(origin, cdn, replayId));
+        if (cached && cached.ok) {
+          const hitHeaders = new Headers(cached.headers);
+          hitHeaders.set('X-Resolved-Cdn', cdn);
+          hitHeaders.set('X-Cache', 'HIT');
+          return new Response(cached.body, {
+            status: 200,
+            headers: hitHeaders,
+          });
+        }
+      } catch {
+        // Ignore cache lookup failure and fall through to upstream
+      }
+    }
+  }
 
   let lastStatus = 404;
   let lastError = '回放文件不存在或尚未同步到服务器。';
@@ -207,52 +219,6 @@ export async function GET(
       );
     }
 
-    const finalPath = getCachePath(cdn, replayId);
-    const partPath = `${finalPath}.${crypto.randomBytes(6).toString('hex')}.part`;
-    let fileStream: fs.WriteStream | null = null;
-    try {
-      await fsp.mkdir(path.dirname(finalPath), { recursive: true });
-      fileStream = fs.createWriteStream(partPath);
-    } catch {
-      fileStream = null;
-    }
-
-    const cleanupPart = async () => {
-      if (fileStream) {
-        try {
-          fileStream.destroy();
-        } catch {
-          // ignore
-        }
-        fileStream = null;
-      }
-      try {
-        await fsp.unlink(partPath);
-      } catch {
-        // ignore
-      }
-    };
-
-    const finishPart = async () => {
-      if (!fileStream) return;
-      const ws = fileStream;
-      fileStream = null;
-      await new Promise<void>((resolve, reject) => {
-        ws.on('finish', resolve);
-        ws.on('error', reject);
-        ws.end();
-      });
-      try {
-        await fsp.rename(partPath, finalPath);
-      } catch {
-        try {
-          await fsp.unlink(partPath);
-        } catch {
-          // ignore
-        }
-      }
-    };
-
     let totalBytes = 0;
 
     const outStream = new ReadableStream<Uint8Array>({
@@ -262,7 +228,6 @@ export async function GET(
           if (totalBytes > MAX_REPLAY_DOWNLOAD_BYTES) {
             throw new Error('回放文件超过 512 MB 安全上限。');
           }
-          fileStream?.write(headerProbe);
           controller.enqueue(headerProbe);
 
           if (!streamDone) {
@@ -274,15 +239,12 @@ export async function GET(
               if (totalBytes > MAX_REPLAY_DOWNLOAD_BYTES) {
                 throw new Error('回放文件超过 512 MB 安全上限。');
               }
-              fileStream?.write(value);
               controller.enqueue(value);
             }
           }
 
-          await finishPart();
           controller.close();
         } catch (err) {
-          await cleanupPart();
           try {
             await reader.cancel();
           } catch {
@@ -292,7 +254,6 @@ export async function GET(
         }
       },
       async cancel() {
-        await cleanupPart();
         try {
           await reader.cancel();
         } catch {
@@ -305,10 +266,24 @@ export async function GET(
       'Content-Type': 'application/octet-stream',
       'X-Resolved-Cdn': cdn,
       'X-Cache': 'MISS',
-      'Cache-Control': 'public, max-age=86400',
+      'Cache-Control': 'public, max-age=86400, s-maxage=86400',
     };
     if (Number.isFinite(declaredLength) && declaredLength > 0) {
       headers['Content-Length'] = String(declaredLength);
+    }
+
+    const canEdgeCache =
+      edgeCache !== null &&
+      Number.isFinite(declaredLength) &&
+      declaredLength > 0 &&
+      declaredLength <= EDGE_CACHE_MAX_BYTES;
+
+    if (canEdgeCache && edgeCache) {
+      const [clientStream, cacheStream] = outStream.tee();
+      const cacheKey = buildEdgeCacheRequest(origin, cdn, replayId);
+      const cacheResponse = new Response(cacheStream, { status: 200, headers });
+      void scheduleWaitUntil(edgeCache.put(cacheKey, cacheResponse));
+      return new Response(clientStream, { status: 200, headers });
     }
 
     return new Response(outStream, { status: 200, headers });

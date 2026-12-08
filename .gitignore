@@ -44,3 +44,8 @@ next-env.d.ts
 /.cache/
 /tools/extract-game-bundle/bin/
 /tools/extract-game-bundle/obj/
+
+# cloudflare workers / opennext build outputs
+/.open-next/
+/.wrangler/
+/cloudflare-env.d.ts
